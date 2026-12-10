@@ -4,6 +4,7 @@ import { PageHeader, Card, CardHeader, Field, Input, Select, FormError, Badge, E
 import { SubmitButton } from "@/components/submit-button";
 import { money, shortDate, todayISO, titleize } from "@/lib/format";
 import { createInvoice, recordPayment, createCustomer, deleteInvoice, deletePayment } from "./actions";
+import { PaymentForm, type OpenInvoiceOption } from "./payment-form";
 
 export const dynamic = "force-dynamic";
 
@@ -18,16 +19,28 @@ export default async function IncomePage({
 }) {
   const { error } = await searchParams;
   const supabase = await createClient();
-  const [customers, incomeAccounts, banks, { data: invoices }, { data: payments }] = await Promise.all([
+  const [customers, incomeAccounts, banks, { data: invoices }, { data: openRows }, { data: payments }] = await Promise.all([
     getContacts("customer"),
     getAccounts({ types: ["revenue"] }),
     getBankAccounts(),
     supabase.from("invoices").select("*, contact:contacts(name)").order("issue_date", { ascending: false }).limit(50),
+    // Every open invoice, not just the 50 most recent, so the payment form can list them all.
+    supabase
+      .from("invoices")
+      .select("id, number, contact_id, total, amount_paid, contact:contacts(name)")
+      .in("status", ["open", "partial"])
+      .order("issue_date", { ascending: true }),
     supabase.from("payments_received").select("*, contact:contacts(name), invoice:invoices(number)").order("payment_date", { ascending: false }).limit(50),
   ]);
 
-  const openInvoices = (invoices ?? []).filter((i) => i.status === "open" || i.status === "partial");
-  const outstanding = openInvoices.reduce((s, i) => s + (Number(i.total) - Number(i.amount_paid)), 0);
+  const openInvoices: OpenInvoiceOption[] = (openRows ?? []).map((i: any) => ({
+    id: i.id,
+    number: i.number ?? i.id.slice(0, 6),
+    contact_id: i.contact_id ?? null,
+    contact_name: i.contact?.name ?? "",
+    balance: Number(i.total) - Number(i.amount_paid),
+  }));
+  const outstanding = openInvoices.reduce((s, i) => s + i.balance, 0);
   const receivedYtd = (payments ?? [])
     .filter((p) => p.payment_date >= todayISO().slice(0, 4) + "-01-01")
     .reduce((s, p) => s + Number(p.amount), 0);
@@ -36,7 +49,7 @@ export default async function IncomePage({
     <div>
       <PageHeader
         title="Income & Invoices"
-        description="Record incoming payments directly, or invoice a customer and mark it paid when the money lands."
+        description="Invoice a customer, then record the payment against that invoice when the money lands. Payments with no invoice post straight to income."
       />
       {error && <div className="mb-4"><FormError message={error} /></div>}
 
@@ -55,48 +68,14 @@ export default async function IncomePage({
         <details>
           <summary className="cursor-pointer inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-3.5 py-2 text-sm font-medium hover:bg-primary/90 list-none">+ Record payment</summary>
           <Card className="mt-3 p-5 w-full">
-            <form action={recordPayment} className="grid sm:grid-cols-3 gap-4">
-              <Field label="Date"><Input name="payment_date" type="date" defaultValue={todayISO()} required /></Field>
-              <Field label="Amount"><Input name="amount" type="number" step="0.01" min="0" required /></Field>
-              <Field label="Deposit to (bank)">
-                <Select name="deposit_account_id" required defaultValue="">
-                  <option value="" disabled>Select…</option>
-                  {banks.map((a) => (<option key={a.id} value={a.id}>{a.code} · {a.name}</option>))}
-                </Select>
-              </Field>
-              <Field label="Apply to invoice" hint="Or leave blank for a direct sale.">
-                <Select name="invoice_id" defaultValue="">
-                  <option value="">— None —</option>
-                  {openInvoices.map((i: any) => (
-                    <option key={i.id} value={i.id}>
-                      {i.number || i.id.slice(0, 6)} · {i.contact?.name} · {money(Number(i.total) - Number(i.amount_paid))} due
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Or customer">
-                <Select name="contact_id" defaultValue="">
-                  <option value="">— None —</option>
-                  {customers.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
-                </Select>
-              </Field>
-              <Field label="Or income account" hint="For direct sales.">
-                <Select name="income_account_id" defaultValue="">
-                  <option value="">— None —</option>
-                  {incomeAccounts.map((a) => (<option key={a.id} value={a.id}>{a.code} · {a.name}</option>))}
-                </Select>
-              </Field>
-              <Field label="Method">
-                <Select name="method" defaultValue="bank_transfer">
-                  {["bank_transfer", "ach", "check", "card", "cash", "wire", "paypal", "stripe", "other"].map((m) => (
-                    <option key={m} value={m}>{titleize(m)}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Reference"><Input name="reference" placeholder="Check / txn #" /></Field>
-              <Field label="Memo"><Input name="memo" /></Field>
-              <div className="sm:col-span-3"><SubmitButton>Record payment</SubmitButton></div>
-            </form>
+            <PaymentForm
+              action={recordPayment}
+              banks={banks}
+              customers={customers}
+              openInvoices={openInvoices}
+              incomeAccounts={incomeAccounts}
+              today={todayISO()}
+            />
           </Card>
         </details>
 

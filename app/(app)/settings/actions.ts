@@ -20,6 +20,8 @@ export async function saveCompany(formData: FormData) {
       address: str(formData.get("address")),
       payment_instructions: str(formData.get("payment_instructions")),
       invoice_footer: str(formData.get("invoice_footer")),
+      accept_zelle: formData.get("accept_zelle") === "on",
+      zelle_handle: str(formData.get("zelle_handle")),
     })
     .eq("id", 1);
   if (error) redirect("/settings?error=" + encodeURIComponent(error.message));

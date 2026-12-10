@@ -34,7 +34,7 @@ export default async function SettingsPage({
     <div>
       <PageHeader
         title="Settings"
-        description="Your company details fill the “From” block and payment terms on every invoice. Customer codes drive systematic invoice numbers."
+        description="Your company details fill the “From” block and payment terms on every invoice. Invoice numbers come from one running counter (10001, 10002, …)."
       />
       {error && <div className="mb-4"><FormError message={error} /></div>}
       {saved && (
@@ -57,6 +57,19 @@ export default async function SettingsPage({
           <Field label="Payment instructions" className="sm:col-span-2" hint="Shown under “Payment” on the invoice.">
             <Input name="payment_instructions" defaultValue={company?.payment_instructions ?? ""} placeholder="Payable by check." />
           </Field>
+          <div className="sm:col-span-2">
+            <span className="dom-label block mb-1.5">Zelle</span>
+            <div className="grid sm:grid-cols-2 gap-4 items-center">
+              <label className="inline-flex items-center gap-2 text-sm text-foreground">
+                <input type="checkbox" name="accept_zelle" defaultChecked={company?.accept_zelle ?? false} />
+                Accept Zelle
+              </label>
+              <Input name="zelle_handle" defaultValue={company?.zelle_handle ?? ""} placeholder="designofman" aria-label="Zelle handle" />
+            </div>
+            <span className="block text-xs text-muted-foreground mt-1">
+              Off for now. When on, the invoice and the email list “Zelle to {company?.zelle_handle || "…"}” under Payment.
+            </span>
+          </div>
           <Field label="Invoice footer" className="sm:col-span-2">
             <Input name="invoice_footer" defaultValue={company?.invoice_footer ?? ""} placeholder="Thank you for your business." />
           </Field>

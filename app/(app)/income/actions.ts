@@ -49,21 +49,15 @@ export async function createInvoice(formData: FormData) {
   const ar = await arAccountId(supabase);
   if (!ar) redirect("/income?error=" + encodeURIComponent("No Accounts Receivable account found."));
 
-  // Systematic number (CLIENT-TYPE-NNN) unless one was typed in.
-  let number = str(formData.get("number"));
-  if (!number) {
-    const { data: gen } = await supabase.rpc("next_client_invoice_number", {
-      p_contact: contact_id,
-      p_type: invoice_type,
-    });
-    if (gen) number = gen as string;
-  }
+  // The number comes from the one global counter (10001, 10002, …) when the
+  // row is inserted, unless one was typed in. See docs/invoicing.md.
+  const typedNumber = str(formData.get("number"));
 
   const { data: invoice, error } = await supabase
     .from("invoices")
     .insert({
       contact_id,
-      number,
+      number: typedNumber,
       invoice_type,
       issue_date,
       due_date: str(formData.get("due_date")),
@@ -73,7 +67,7 @@ export async function createInvoice(formData: FormData) {
       total: amount,
       ar_account_id: ar,
     })
-    .select("id")
+    .select("id, number")
     .single();
   if (error || !invoice) redirect("/income?error=" + encodeURIComponent(error?.message ?? "Failed."));
 
@@ -96,7 +90,7 @@ export async function createInvoice(formData: FormData) {
       ],
       source: "invoice",
       sourceId: invoice.id,
-      reference: number,
+      reference: invoice.number,
     });
     await supabase.from("invoices").update({ journal_entry_id: je }).eq("id", invoice.id);
   } catch (e) {
@@ -110,72 +104,87 @@ export async function createInvoice(formData: FormData) {
 
 export async function recordPayment(formData: FormData) {
   const supabase = await createClient();
-  const amount = cents(num(formData.get("amount")));
-  const deposit_account_id = str(formData.get("deposit_account_id"));
+  const contact_id = str(formData.get("contact_id"));
   const invoice_id = str(formData.get("invoice_id"));
-  const income_account_id = str(formData.get("income_account_id"));
-  const date = str(formData.get("payment_date")) ?? new Date().toISOString().slice(0, 10);
+  const amount = cents(num(formData.get("amount")));
+  const payment_date = str(formData.get("payment_date")) ?? new Date().toISOString().slice(0, 10);
+  const deposit_account_id = str(formData.get("deposit_account_id"));
+  const method = (str(formData.get("method")) ?? "bank_transfer") as Enums<"payment_method">;
+  const reference = str(formData.get("reference"));
+  const memo = str(formData.get("memo"));
+  const confirmNoInvoice = formData.get("confirm_no_invoice") === "on";
+  const fail = (m: string) => redirect("/income?error=" + encodeURIComponent(m));
 
-  if (!amount || amount <= 0 || !deposit_account_id) {
-    redirect("/income?error=" + encodeURIComponent("Amount and deposit account are required."));
-  }
-  // Must credit AR (if paying an invoice) or an income account (direct sale).
-  let creditAccount = income_account_id;
-  let contact_id = str(formData.get("contact_id"));
+  if (!amount || amount <= 0) fail("Amount must be greater than zero.");
+  if (!deposit_account_id) fail("Pick the account the money was deposited to.");
+
   if (invoice_id) {
-    const ar = await arAccountId(supabase);
-    creditAccount = ar;
-    const { data: inv } = await supabase.from("invoices").select("contact_id").eq("id", invoice_id).maybeSingle();
-    if (inv?.contact_id) contact_id = inv.contact_id;
-  }
-  if (!creditAccount) {
-    redirect("/income?error=" + encodeURIComponent("Choose an invoice or an income account."));
-  }
-
-  const { data: payment, error } = await supabase
-    .from("payments_received")
-    .insert({
-      contact_id,
-      invoice_id,
-      payment_date: date,
-      amount,
-      method: (str(formData.get("method")) ?? "bank_transfer") as Enums<"payment_method">,
-      reference: str(formData.get("reference")),
-      memo: str(formData.get("memo")),
-      deposit_account_id,
-      income_account_id: invoice_id ? null : income_account_id,
-    })
-    .select("id")
-    .single();
-  if (error || !payment) redirect("/income?error=" + encodeURIComponent(error?.message ?? "Failed."));
-
-  try {
-    const je = await postEntry(supabase, {
-      date,
-      memo: str(formData.get("memo")) || "Payment received",
-      lines: [
-        { account_id: deposit_account_id, debit: amount },
-        { account_id: creditAccount!, credit: amount },
-      ],
-      source: "payment_received",
-      sourceId: payment.id,
-      reference: str(formData.get("reference")),
+    // Dr deposit account / Cr A/R; amount_paid and status are updated in the
+    // same database transaction. Refuses drafts, void invoices and overpayments.
+    const { error } = await supabase.rpc("record_invoice_payment", {
+      p_invoice: invoice_id,
+      p_amount: amount,
+      p_payment_date: payment_date,
+      p_deposit_account: deposit_account_id!,
+      p_method: method,
+      p_reference: reference ?? undefined,
+      p_memo: memo ?? undefined,
     });
-    await supabase.from("payments_received").update({ journal_entry_id: je }).eq("id", payment.id);
-  } catch (e) {
-    await supabase.from("payments_received").delete().eq("id", payment.id);
-    redirect("/income?error=" + encodeURIComponent((e as Error).message));
-  }
+    if (error) fail(error.message);
+  } else {
+    // A customer payment should pay an invoice. Only go straight to income when
+    // the customer has nothing open, or the user has said so explicitly.
+    if (contact_id) {
+      const { count } = await supabase
+        .from("invoices")
+        .select("id", { count: "exact", head: true })
+        .eq("contact_id", contact_id)
+        .in("status", ["open", "partial"]);
+      if ((count ?? 0) > 0 && !confirmNoInvoice) {
+        fail(
+          "This customer has open invoices. Pick the invoice this payment pays, or tick \"Record without an invoice\" to post it straight to income."
+        );
+      }
+    }
+    const income_account_id = str(formData.get("income_account_id"));
+    if (!income_account_id) fail("Pick an income account for a payment with no invoice.");
 
-  // Update the invoice's paid amount / status.
-  if (invoice_id) {
-    const { data: inv } = await supabase.from("invoices").select("total, amount_paid").eq("id", invoice_id).maybeSingle();
-    if (inv) {
-      const paid = cents(Number(inv.amount_paid) + amount);
-      const status = paid >= Number(inv.total) ? "paid" : paid > 0 ? "partial" : "open";
-      await supabase.from("invoices").update({ amount_paid: paid, status }).eq("id", invoice_id);
+    const { data: payment, error } = await supabase
+      .from("payments_received")
+      .insert({
+        contact_id,
+        invoice_id: null,
+        payment_date,
+        amount,
+        method,
+        reference,
+        memo,
+        deposit_account_id: deposit_account_id!,
+        income_account_id,
+      })
+      .select("id")
+      .single();
+    if (error || !payment) fail(error?.message ?? "Failed.");
+
+    try {
+      const je = await postEntry(supabase, {
+        date: payment_date,
+        memo: memo ?? "Payment received",
+        lines: [
+          { account_id: deposit_account_id!, debit: amount },
+          { account_id: income_account_id!, credit: amount },
+        ],
+        source: "payment_received",
+        sourceId: payment!.id,
+        reference,
+      });
+      await supabase.from("payments_received").update({ journal_entry_id: je }).eq("id", payment!.id);
+    } catch (e) {
+      await supabase.from("payments_received").delete().eq("id", payment!.id);
+      fail((e as Error).message);
     }
   }
+
   revalidatePath("/income");
   revalidatePath("/");
   redirect("/income");
@@ -185,18 +194,21 @@ export async function deletePayment(formData: FormData) {
   const supabase = await createClient();
   const id = str(formData.get("id"));
   if (!id) redirect("/income");
-  const { data: p } = await supabase.from("payments_received").select("journal_entry_id, invoice_id, amount").eq("id", id).maybeSingle();
-  if (p?.journal_entry_id) await supabase.from("journal_entries").delete().eq("id", p.journal_entry_id);
-  if (p?.invoice_id) {
-    const { data: inv } = await supabase.from("invoices").select("total, amount_paid").eq("id", p.invoice_id).maybeSingle();
-    if (inv) {
-      const paid = cents(Number(inv.amount_paid) - Number(p.amount));
-      const status = paid >= Number(inv.total) ? "paid" : paid > 0 ? "partial" : "open";
-      await supabase.from("invoices").update({ amount_paid: Math.max(0, paid), status }).eq("id", p.invoice_id);
-    }
+  const { data: p } = await supabase
+    .from("payments_received")
+    .select("journal_entry_id, invoice_id")
+    .eq("id", id)
+    .maybeSingle();
+  // A payment applied to an invoice is unwound by the database (trigger
+  // trg_payments_received_unapply): entry reversed, amount_paid and status
+  // recomputed. A direct-to-income payment has no trigger, so drop its entry here.
+  if (p?.journal_entry_id && !p.invoice_id) {
+    await supabase.from("journal_entries").delete().eq("id", p.journal_entry_id);
   }
-  await supabase.from("payments_received").delete().eq("id", id);
+  const { error } = await supabase.from("payments_received").delete().eq("id", id);
+  if (error) redirect("/income?error=" + encodeURIComponent(error.message));
   revalidatePath("/income");
+  revalidatePath("/");
   redirect("/income");
 }
 
