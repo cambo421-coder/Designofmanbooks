@@ -57,9 +57,14 @@ export default async function InvoiceDocument({
 
   const dispName = (company?.dba_name || company?.legal_name || "Design of Man") as string;
   const mailSubject = `Invoice ${inv.number ?? ""} from ${dispName}`;
+  // Zelle is listed only while company_settings.accept_zelle is on (off today).
+  const zelleLine =
+    company?.accept_zelle && company.zelle_handle ? `Zelle to ${company.zelle_handle}` : null;
   const mailBody = `Hi ${contact?.name ?? ""},\n\nPlease find invoice ${inv.number ?? ""} for ${money(
     balance
-  )} attached.\n\n${company?.payment_instructions ?? ""}\n\nThank you,\n${company?.contact_name ?? dispName}`;
+  )} attached.\n\n${company?.payment_instructions ?? ""}${
+    zelleLine ? `\n${zelleLine}` : ""
+  }\n\nThank you,\n${company?.contact_name ?? dispName}`;
   const mailto = contact?.email
     ? `mailto:${contact.email}?subject=${encodeURIComponent(
         mailSubject
@@ -262,6 +267,9 @@ export default async function InvoiceDocument({
                   </>
                 )}
               </p>
+              {zelleLine && (
+                <p className="text-sm text-muted-foreground leading-relaxed mt-1">{zelleLine}</p>
+              )}
             </div>
             {inv.memo && (
               <div>

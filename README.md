@@ -27,11 +27,24 @@ reports are computed from the ledger.
 ## Local development
 
 ```bash
-cd books
 cp .env.example .env.local     # fill in your Supabase URL + publishable/anon key
 npm install
 npm run dev
 ```
+
+## Database migrations
+
+`supabase/migrations/` is the record of every change applied to the production
+database, named `<version>_<name>.sql` with the version the Supabase project
+has in `supabase_migrations.schema_migrations`. Apply new ones with
+`supabase db push` (after `supabase link --project-ref yocrjrpnjgwohmgvirob`),
+or through the Supabase dashboard, and regenerate the types afterwards:
+
+```bash
+supabase gen types typescript --project-id yocrjrpnjgwohmgvirob --schema public > types/database.ts
+```
+
+See `docs/invoicing.md` for how numbering, recurring templates and payments work.
 
 ## Environment variables
 
@@ -59,5 +72,14 @@ on the Recurring page.
 
 ## Deploy to Vercel
 
-Import this repo in Vercel, set **Root Directory** to `books`, add the two env
-vars above, and deploy. (Framework preset: Next.js — auto-detected.)
+Import this repo in Vercel (Root Directory: the repository root) and deploy.
+Framework preset: Next.js, auto-detected. The public Supabase URL and
+publishable key ship in `.env.production`; data is protected by Row Level
+Security, so neither is secret.
+
+## History
+
+The original repository was lost in late 2026. This one was rebuilt on
+2026-12-10 from the source Vercel kept for the 2026-09-15 deployment, with the
+database migrations that had been applied since recovered from
+`supabase_migrations.schema_migrations`.

@@ -32,6 +32,7 @@ export type Database = {
           type: Database["public"]["Enums"]["account_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -85,6 +86,7 @@ export type Database = {
       }
       company_settings: {
         Row: {
+          accept_zelle: boolean
           address: string | null
           contact_name: string | null
           created_at: string
@@ -101,8 +103,11 @@ export type Database = {
           tax_state: string | null
           updated_at: string
           website: string | null
+          zelle_handle: string | null
         }
+        ComputedFields: never
         Insert: {
+          accept_zelle?: boolean
           address?: string | null
           contact_name?: string | null
           created_at?: string
@@ -119,8 +124,10 @@ export type Database = {
           tax_state?: string | null
           updated_at?: string
           website?: string | null
+          zelle_handle?: string | null
         }
         Update: {
+          accept_zelle?: boolean
           address?: string | null
           contact_name?: string | null
           created_at?: string
@@ -137,6 +144,7 @@ export type Database = {
           tax_state?: string | null
           updated_at?: string
           website?: string | null
+          zelle_handle?: string | null
         }
         Relationships: []
       }
@@ -156,6 +164,7 @@ export type Database = {
           type: Database["public"]["Enums"]["contact_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           code?: string | null
@@ -202,6 +211,7 @@ export type Database = {
           reference: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -280,6 +290,7 @@ export type Database = {
           tax_category_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category_account_id: string
@@ -390,6 +401,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           annual_salary?: number | null
           created_at?: string
@@ -453,6 +465,7 @@ export type Database = {
           updated_at: string
           vendor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category_account_id: string
@@ -534,6 +547,25 @@ export type Database = {
           },
         ]
       }
+      invoice_counter: {
+        Row: {
+          id: number
+          last_number: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          last_number: number
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          last_number?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       invoice_lines: {
         Row: {
           amount: number
@@ -548,6 +580,7 @@ export type Database = {
           tax_treatment: Database["public"]["Enums"]["tax_treatment"]
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           description?: string | null
@@ -596,6 +629,7 @@ export type Database = {
           last_number: number
           year: number
         }
+        ComputedFields: never
         Insert: {
           last_number?: number
           year: number
@@ -620,6 +654,7 @@ export type Database = {
           subject: string | null
           to_email: string
         }
+        ComputedFields: never
         Insert: {
           cc_email?: string | null
           error?: string | null
@@ -662,6 +697,7 @@ export type Database = {
           last_number: number
           type_code: string
         }
+        ComputedFields: never
         Insert: {
           client_code: string
           last_number?: number
@@ -703,6 +739,7 @@ export type Database = {
           total: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number
           ar_account_id?: string | null
@@ -803,6 +840,7 @@ export type Database = {
           source_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -839,6 +877,7 @@ export type Database = {
           line_no: number
           memo: string | null
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           credit?: number
@@ -874,6 +913,60 @@ export type Database = {
           },
         ]
       }
+      outreach: {
+        Row: {
+          attachments: NonNullable<Json>
+          body: string
+          bounce_type: string | null
+          bounced: boolean
+          id: string
+          prospect_id: string
+          replied_at: string | null
+          reply_sentiment: string | null
+          sent_at: string
+          subject: string
+          template: string
+          to_email: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: NonNullable<Json>
+          body: string
+          bounce_type?: string | null
+          bounced?: boolean
+          id?: string
+          prospect_id: string
+          replied_at?: string | null
+          reply_sentiment?: string | null
+          sent_at?: string
+          subject: string
+          template: string
+          to_email: string
+        }
+        Update: {
+          attachments?: NonNullable<Json>
+          body?: string
+          bounce_type?: string | null
+          bounced?: boolean
+          id?: string
+          prospect_id?: string
+          replied_at?: string | null
+          reply_sentiment?: string | null
+          sent_at?: string
+          subject?: string
+          template?: string
+          to_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outreach_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments_received: {
         Row: {
           amount: number
@@ -890,6 +983,7 @@ export type Database = {
           reference: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           contact_id?: string | null
@@ -983,6 +1077,7 @@ export type Database = {
           suta: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           employee_fica?: number
@@ -1076,6 +1171,164 @@ export type Database = {
           },
         ]
       }
+      prospect_runs: {
+        Row: {
+          audited: number
+          digest_sent: boolean
+          errors: NonNullable<Json>
+          finished_at: string | null
+          id: string
+          mode: string
+          notes: string | null
+          qualified: number
+          ran_at: string
+          scanned: number
+          tier2_built: number
+        }
+        ComputedFields: never
+        Insert: {
+          audited?: number
+          digest_sent?: boolean
+          errors?: NonNullable<Json>
+          finished_at?: string | null
+          id?: string
+          mode?: string
+          notes?: string | null
+          qualified?: number
+          ran_at?: string
+          scanned?: number
+          tier2_built?: number
+        }
+        Update: {
+          audited?: number
+          digest_sent?: boolean
+          errors?: NonNullable<Json>
+          finished_at?: string | null
+          id?: string
+          mode?: string
+          notes?: string | null
+          qualified?: number
+          ran_at?: string
+          scanned?: number
+          tier2_built?: number
+        }
+        Relationships: []
+      }
+      prospects: {
+        Row: {
+          address_places: string | null
+          business_name: string
+          city: string | null
+          contact_confidence: string
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          contact_role: string | null
+          contact_source: string | null
+          disqualified_for: string | null
+          domain: string | null
+          findings: NonNullable<Json>
+          first_seen: string
+          has_profile_photos: boolean | null
+          homepage_pdf_path: string | null
+          id: string
+          last_audited: string | null
+          lat: number | null
+          linkedin_search_url: string | null
+          lng: number | null
+          phone_places: string | null
+          place_id: string
+          places_refreshed_at: string
+          proposal_pdf_path: string | null
+          qualified: boolean
+          rating: number | null
+          review_count: number | null
+          score: number
+          sent_at: string | null
+          status: string
+          sunbiz_filing: string | null
+          tier: number
+          updated_at: string
+          vertical: string | null
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address_places?: string | null
+          business_name: string
+          city?: string | null
+          contact_confidence?: string
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          contact_role?: string | null
+          contact_source?: string | null
+          disqualified_for?: string | null
+          domain?: string | null
+          findings?: NonNullable<Json>
+          first_seen?: string
+          has_profile_photos?: boolean | null
+          homepage_pdf_path?: string | null
+          id?: string
+          last_audited?: string | null
+          lat?: number | null
+          linkedin_search_url?: string | null
+          lng?: number | null
+          phone_places?: string | null
+          place_id: string
+          places_refreshed_at?: string
+          proposal_pdf_path?: string | null
+          qualified?: boolean
+          rating?: number | null
+          review_count?: number | null
+          score?: number
+          sent_at?: string | null
+          status?: string
+          sunbiz_filing?: string | null
+          tier?: number
+          updated_at?: string
+          vertical?: string | null
+          website?: string | null
+        }
+        Update: {
+          address_places?: string | null
+          business_name?: string
+          city?: string | null
+          contact_confidence?: string
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          contact_role?: string | null
+          contact_source?: string | null
+          disqualified_for?: string | null
+          domain?: string | null
+          findings?: NonNullable<Json>
+          first_seen?: string
+          has_profile_photos?: boolean | null
+          homepage_pdf_path?: string | null
+          id?: string
+          last_audited?: string | null
+          lat?: number | null
+          linkedin_search_url?: string | null
+          lng?: number | null
+          phone_places?: string | null
+          place_id?: string
+          places_refreshed_at?: string
+          proposal_pdf_path?: string | null
+          qualified?: boolean
+          rating?: number | null
+          review_count?: number | null
+          score?: number
+          sent_at?: string | null
+          status?: string
+          sunbiz_filing?: string | null
+          tier?: number
+          updated_at?: string
+          vertical?: string | null
+          website?: string | null
+        }
+        Relationships: []
+      }
       recurring_expenses: {
         Row: {
           amount: number
@@ -1098,6 +1351,7 @@ export type Database = {
           updated_at: string
           vendor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           auto_post?: boolean
@@ -1199,6 +1453,7 @@ export type Database = {
           terms: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           ar_account_id?: string | null
@@ -1277,6 +1532,56 @@ export type Database = {
           },
         ]
       }
+      send_quota: {
+        Row: {
+          cap: number
+          day: string
+          used: number
+        }
+        ComputedFields: never
+        Insert: {
+          cap: number
+          day: string
+          used?: number
+        }
+        Update: {
+          cap?: number
+          day?: string
+          used?: number
+        }
+        Relationships: []
+      }
+      suppressions: {
+        Row: {
+          created_at: string
+          domain: string | null
+          email: string | null
+          id: string
+          note: string | null
+          phone: string | null
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          domain?: string | null
+          email?: string | null
+          id?: string
+          note?: string | null
+          phone?: string | null
+          reason: string
+        }
+        Update: {
+          created_at?: string
+          domain?: string | null
+          email?: string | null
+          id?: string
+          note?: string | null
+          phone?: string | null
+          reason?: string
+        }
+        Relationships: []
+      }
       tax_categories: {
         Row: {
           code: string
@@ -1287,6 +1592,7 @@ export type Database = {
           notes: string | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           default_deductible_pct?: number
@@ -1322,6 +1628,7 @@ export type Database = {
           tax_type: Database["public"]["Enums"]["tax_payment_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1452,9 +1759,25 @@ export type Database = {
         }
         Returns: string
       }
+      next_global_invoice_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       next_invoice_number: { Args: { p_year?: number }; Returns: string }
       post_invoice: { Args: { p_invoice: string }; Returns: string }
       recalc_invoice_totals: { Args: { p_invoice: string }; Returns: undefined }
+      record_invoice_payment: {
+        Args: {
+          p_amount: number
+          p_deposit_account?: string
+          p_invoice: string
+          p_memo?: string
+          p_method?: Database["public"]["Enums"]["payment_method"]
+          p_payment_date?: string
+          p_reference?: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       account_subtype:
@@ -1554,12 +1877,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1583,11 +1906,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1608,11 +1931,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1633,11 +1956,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1650,11 +1973,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
