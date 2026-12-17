@@ -50,6 +50,7 @@ const SECTIONS: { heading: string; items: { href: string; label: string }[] }[] 
       heading: "Reports",
       items: [
         { href: "/reports/pnl", label: "Profit & Loss" },
+        { href: "/reports/recurring", label: "Recurring Run-Rate" },
         { href: "/reports/balance-sheet", label: "Balance Sheet" },
         { href: "/reports/trial-balance", label: "Trial Balance" },
       ],
