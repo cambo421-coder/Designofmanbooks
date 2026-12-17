@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, StatCard, Card, CardHeader, Button, Badge, EmptyState } from "@/components/ui";
 import { money, shortDate, todayISO, firstOfYearISO, titleize } from "@/lib/format";
+import { getRunRate } from "@/lib/recurring";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export default async function Dashboard() {
   const today = todayISO();
   const yearStart = firstOfYearISO();
 
-  const [{ data: balances }, { data: pnl }, { data: recent }, { data: recurring }] =
+  const [{ data: balances }, { data: pnl }, { data: recent }, { data: recurring }, runRate] =
     await Promise.all([
       supabase.rpc("f_account_balances", { p_as_of: today }),
       supabase.rpc("f_pnl", { p_start: yearStart, p_end: today }),
@@ -26,7 +27,9 @@ export default async function Dashboard() {
         .eq("is_active", true)
         .order("next_run_date")
         .limit(5),
+      getRunRate(supabase, today),
     ]);
+  const rr = runRate.totals;
 
   const bal = balances ?? [];
   const cash = bal
@@ -71,6 +74,26 @@ export default async function Dashboard() {
           hint={`${money(income)} in · ${money(expense)} out`}
         />
         <StatCard label="Credit card owed" value={money(cc)} hint="Outstanding balance" tone="muted" />
+      </div>
+
+      <div className="flex items-baseline justify-between mb-3">
+        <h2 className="font-display font-semibold text-[15px] text-foreground">Recurring run-rate</h2>
+        <Link href="/reports/recurring" className="text-sm text-muted-foreground hover:text-foreground">Breakdown</Link>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <StatCard label="Recurring income" value={`${money(rr.incomeMonthly)}/mo`} hint={`${money(rr.incomeAnnual)} / yr`} tone="positive" />
+        <StatCard label="Recurring expenses" value={`${money(rr.expenseMonthly)}/mo`} hint={`${money(rr.expenseAnnual)} / yr`} tone="muted" />
+        <StatCard
+          label="Net recurring"
+          value={`${money(rr.netMonthly)}/mo`}
+          hint={`${money(rr.netAnnual)} / yr`}
+          tone={rr.netMonthly >= 0 ? "positive" : "negative"}
+        />
+        <StatCard
+          label="Pending (not live)"
+          value={`${money(rr.pendingMonthly)}/mo`}
+          hint={`${money(rr.pendingAnnual)} / yr once started`}
+        />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">

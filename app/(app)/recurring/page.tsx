@@ -5,6 +5,8 @@ import { SubmitButton } from "@/components/submit-button";
 import { money, shortDate, todayISO, titleize } from "@/lib/format";
 import { createRecurring, postRecurringNow, generateDue, deleteRecurring, toggleRecurring } from "./actions";
 
+import { monthlyEquivalent } from "@/lib/recurring";
+
 export const dynamic = "force-dynamic";
 
 const FREQS = ["weekly", "biweekly", "semimonthly", "monthly", "quarterly", "semiannually", "annually"];
@@ -143,11 +145,3 @@ export default async function RecurringPage({
   );
 }
 
-function monthlyEquivalent(amount: number, freq: string, interval: number): number {
-  const perYear: Record<string, number> = {
-    weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12,
-    quarterly: 4, semiannually: 2, annually: 1,
-  };
-  const times = (perYear[freq] ?? 12) / Math.max(1, interval);
-  return (amount * times) / 12;
-}
