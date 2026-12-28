@@ -216,6 +216,14 @@
     vertical-align: top;
   }
   tbody tr:last-child td { border-bottom: none; }
+
+  /* Narrow windows: headers and amounts stay on one line (the card
+     scrolls sideways instead of squashing them); text cells still wrap. */
+  thead th, td.num, th.num, .amount, td[align="right"] { white-space: nowrap; }
+  @media (max-width: 640px) {
+    thead th { padding: 0.5rem 0.75rem; }
+    tbody td { padding: 0.6rem 0.75rem; }
+  }
   tbody tr:hover { background: var(--muted); }
 
   /* Zero-specificity default colour. :where() contributes nothing to

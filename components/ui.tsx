@@ -33,7 +33,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`bg-card border border-border rounded-md overflow-hidden ${className}`}
+      className={`bg-card border border-border rounded-md overflow-x-auto ${className}`}
     >
       {children}
     </div>
