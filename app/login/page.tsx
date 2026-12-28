@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Field, Input, FormError } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { Logo, Wordmark } from "@/components/logo";
@@ -41,6 +42,12 @@ export default async function LoginPage({
             </Field>
             <div className="flex flex-col gap-2 pt-1">
               <SubmitButton className="w-full">Sign in</SubmitButton>
+              <Link
+                href="/forgot-password"
+                className="text-xs text-muted-foreground hover:text-foreground text-center"
+              >
+                Forgot password?
+              </Link>
               <button
                 type="submit"
                 formAction={signUp}
