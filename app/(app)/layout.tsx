@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/nav";
 import { Logo, Wordmark } from "@/components/logo";
+import { MobileNav } from "@/components/mobile-nav";
 
 export default async function AppLayout({
   children,
@@ -24,7 +25,7 @@ export default async function AppLayout({
   return (
     <div className="min-h-screen flex">
       {/* Sidebar — the Indigo field */}
-      <aside className="dom-masthead w-[244px] shrink-0 hidden md:flex md:flex-col">
+      <aside className="dom-masthead w-[244px] shrink-0 hidden md:flex md:flex-col md:sticky md:top-0 md:h-screen">
         <div className="flex items-center gap-3 px-5 py-[18px] border-b border-parchment-200/[0.13]">
           <Link href="/" className="flex items-center gap-3">
             <Logo className="w-[30px] h-[30px] shrink-0" />
@@ -54,18 +55,14 @@ export default async function AppLayout({
       {/* Main */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Mobile top bar */}
-        <div className="dom-masthead md:hidden flex items-center justify-between px-4 py-3">
+        <div className="dom-masthead md:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3">
           <Link href="/" className="flex items-center gap-2.5">
             <Logo className="w-6 h-6 shrink-0" />
             <Wordmark className="text-[15px] text-parchment-100" />
           </Link>
-          <form action="/auth/signout" method="post">
-            <button className="font-mono text-[10px] tracking-[0.1em] uppercase text-brass-400">
-              Sign out
-            </button>
-          </form>
+          <MobileNav email={user.email ?? null} />
         </div>
-        <main className="app-main flex-1 p-6 md:p-8 max-w-6xl w-full mx-auto">
+        <main className="app-main flex-1 min-w-0 p-4 sm:p-6 md:p-8 max-w-6xl w-full mx-auto">
           {children}
         </main>
       </div>

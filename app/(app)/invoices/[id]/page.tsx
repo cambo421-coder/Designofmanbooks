@@ -130,7 +130,7 @@ export default async function InvoiceDocument({
       )}
 
       {/* ============================ PAGE 1 ============================ */}
-      <div className="invoice-sheet invoice-page border border-border rounded-lg overflow-hidden shadow-sm">
+      <div className="invoice-sheet invoice-page border border-border rounded-lg overflow-x-auto shadow-sm">
         {/* Masthead */}
         <div className="dom-masthead px-9 py-8 flex items-start justify-between gap-6">
           <div className="flex items-center gap-3.5">
@@ -290,7 +290,7 @@ export default async function InvoiceDocument({
 
       {/* ==================== PAGE 2 — ACCEPTANCE ==================== */}
       {isImplementation && (
-        <div className="invoice-sheet invoice-page border border-border rounded-lg overflow-hidden shadow-sm mt-8 print:mt-0">
+        <div className="invoice-sheet invoice-page border border-border rounded-lg overflow-x-auto shadow-sm mt-8 print:mt-0">
           <div className="dom-masthead px-9 py-6 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Logo className="w-8 h-8 shrink-0" />

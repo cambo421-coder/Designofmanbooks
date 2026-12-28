@@ -39,8 +39,8 @@ export function JournalEntryForm({ accounts }: { accounts: Account[] }) {
         </Field>
       </div>
 
-      <div className="border border-border rounded-lg overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="border border-border rounded-lg overflow-x-auto">
+        <table className="w-full min-w-[520px] text-sm">
           <thead className="bg-muted text-muted-foreground text-xs uppercase tracking-wide">
             <tr>
               <th className="text-left px-3 py-2 font-medium">Account</th>
